@@ -1,6 +1,13 @@
 
 import { loadData } from "./storage.js";
-import { getLibrary, addCar, removeCar } from "./library.js";
+import {
+  getLibrary,
+  addCar,
+  removeCar,
+  updateCar,
+  restoreCar,
+  getDeletedCars
+} from "./library.js";
 import { getFavorites, toggleFavorite } from "./favorites.js";
 import { getWishlist, addToWishlist, removeFromWishlist } from "./wishlist.js";
 import { getStatistics } from "./statistics.js";
@@ -39,6 +46,7 @@ function renderHome() {
   );
 }
 
+
 function renderLibrary() {
   const cars = getLibrary();
 
@@ -46,7 +54,7 @@ function renderLibrary() {
     createElement("h2", "Moja kolekcja")
   );
 
-  const addButton = createElement("button", "Dodaj samochód");
+  const addButton = createElement("button", "＋ Dodaj samochód");
   addButton.addEventListener("click", showAddCarForm);
   pageContent.append(addButton);
 
@@ -54,7 +62,6 @@ function renderLibrary() {
     pageContent.append(
       createElement("p", "Twoja kolekcja jest jeszcze pusta.")
     );
-    return;
   }
 
   cars.forEach(car => {
@@ -62,40 +69,149 @@ function renderLibrary() {
 
     card.append(
       createElement("h3", car.name),
-      createElement("p", `Rok: ${car.year || "Nieznany"}`),
-      createElement("p", `Seria: ${car.series}`)
+      createElement("p", `Rok produkcji: ${car.year || "Nieznany"}`),
+      createElement("p", `Seria: ${car.series}`),
+      createElement("p", `Cena zakupu: ${formatCurrency(car.purchasePrice)}`)
     );
 
     if (car.image) {
       const image = document.createElement("img");
       image.src = car.image;
       image.alt = car.name;
-      image.style.maxWidth = "150px";
+      image.style.maxWidth = "180px";
+      image.style.borderRadius = "14px";
       card.append(image);
     }
 
     const favoriteButton = createElement(
       "button",
-      getFavorites().includes(car.id) ? "Usuń z ulubionych" : "Dodaj do ulubionych"
+      getFavorites().includes(car.id)
+        ? "★ Usuń z ulubionych"
+        : "☆ Dodaj do ulubionych"
     );
 
     favoriteButton.addEventListener("click", () => {
       toggleFavorite(car.id);
       renderLibrary();
+      updateStats();
+    });
+
+    const editButton = createElement("button", "✎ Edytuj");
+
+    editButton.addEventListener("click", () => {
+      showEditCarForm(car);
     });
 
     const deleteButton = createElement("button", "Usuń samochód");
 
     deleteButton.addEventListener("click", () => {
-      removeCar(car.id);
+      showDeleteConfirmation(car);
+    });
+
+    card.append(favoriteButton, editButton, deleteButton);
+    pageContent.append(card);
+  });
+
+  const trash = getDeletedCars();
+
+  if (trash.length) {
+    const restoreButton = createElement(
+      "button",
+      "↶ Przywróć ostatnio usunięty samochód"
+    );
+
+    restoreButton.addEventListener("click", () => {
+      restoreCar(trash[0].id);
       renderLibrary();
       updateStats();
     });
 
-    card.append(favoriteButton, deleteButton);
-    pageContent.append(card);
-  });
+    pageContent.append(restoreButton);
+  }
 }
+
+function showDeleteConfirmation(car) {
+  pageContent.replaceChildren(
+    createElement("h2", "Potwierdzenie usunięcia"),
+    createElement("p", `Czy na pewno chcesz usunąć model ${car.name}?`),
+    createElement("p", "Samochód będzie można później przywrócić.")
+  );
+
+  const confirmButton = createElement("button", "Tak, usuń samochód");
+  const cancelButton = createElement("button", "Anuluj");
+
+  confirmButton.addEventListener("click", () => {
+    removeCar(car.id);
+    renderLibrary();
+    updateStats();
+  });
+
+  cancelButton.addEventListener("click", renderLibrary);
+
+  pageContent.append(confirmButton, cancelButton);
+}
+
+function showEditCarForm(car) {
+  pageContent.replaceChildren(
+    createElement("h2", "Edytuj samochód")
+  );
+
+  const form = document.createElement("form");
+  const fields = [
+    ["name", "Nazwa modelu"],
+    ["year", "Rok produkcji"],
+    ["series", "Seria"],
+    ["purchasePrice", "Cena zakupu"],
+    ["image", "Adres zdjęcia"],
+    ["notes", "Notatki"]
+  ];
+
+  const inputs = {};
+
+  fields.forEach(([key, label]) => {
+    const input = document.createElement("input");
+    input.placeholder = label;
+    input.name = key;
+    input.value = car[key] ?? "";
+
+    if (key === "year" || key === "purchasePrice") {
+      input.type = "number";
+    }
+
+    if (key === "name") input.required = true;
+
+    inputs[key] = input;
+    form.append(input);
+  });
+
+  const saveButton = createElement("button", "Zapisz zmiany");
+  saveButton.type = "submit";
+
+  const cancelButton = createElement("button", "Anuluj");
+  cancelButton.type = "button";
+  cancelButton.addEventListener("click", renderLibrary);
+
+  form.append(saveButton, cancelButton);
+
+  form.addEventListener("submit", event => {
+    event.preventDefault();
+
+    updateCar(car.id, {
+      name: inputs.name.value.trim(),
+      year: inputs.year.value || null,
+      series: inputs.series.value.trim() || "Nieznana seria",
+      purchasePrice: Number(inputs.purchasePrice.value) || 0,
+      image: inputs.image.value.trim(),
+      notes: inputs.notes.value
+    });
+
+    renderLibrary();
+    updateStats();
+  });
+
+  pageContent.append(form);
+}
+
 
 function showAddCarForm() {
   pageContent.replaceChildren(
