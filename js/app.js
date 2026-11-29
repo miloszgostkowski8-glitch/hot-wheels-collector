@@ -312,6 +312,7 @@ function showMessage(message) {
 
 document.querySelectorAll(".module-card").forEach(button => {
   button.addEventListener("click", () => {
+    console.log("Kliknięto moduł:", button.dataset.page);
     openPage(button.dataset.page);
   });
 });
@@ -329,5 +330,5 @@ document.getElementById("profileButton").addEventListener("click", () => {
 renderHome();
 updateStats();
 
-console.log("HOT WHEELS COLLECTOR: moduły połączone.");
+console.log("HOT WHEELS COLLECTOR: aplikacja uruchomiona.");
       
