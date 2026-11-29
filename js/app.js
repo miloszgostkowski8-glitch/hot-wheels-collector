@@ -1,228 +1,333 @@
 
-const STORAGE_KEY = "hw-collector-library";
-const FAVORITES_KEY = "hw-collector-favorites";
-
-let models = [];
-let collections = [];
-let library = [];
-let favorites = [];
+import { loadData } from "./storage.js";
+import { getLibrary, addCar, removeCar } from "./library.js";
+import { getFavorites, toggleFavorite } from "./favorites.js";
+import { getWishlist, addToWishlist, removeFromWishlist } from "./wishlist.js";
+import { getStatistics } from "./statistics.js";
+import { getAchievements } from "./achievements.js";
+import { getSettings, formatCurrency } from "./settings.js";
+import { getUpcomingReleases } from "./releases.js";
+import { filterCars, sortCars } from "./filters.js";
+import { findDuplicates } from "./duplicates.js";
+import { navigateTo } from "./navigation.js";
+import { getWebSearchUrl } from "./api.js";
 
 const pageContent = document.getElementById("pageContent");
 
-const modules = {
-  library: {
-    title: "Moja kolekcja",
-    description: "Tutaj znajdziesz wszystkie dodane samochody."
-  },
-  collections: {
-    title: "Katalog kolekcji",
-    description: "Tutaj będzie alfabetyczny katalog kolekcji Hot Wheels."
-  },
-  garage: {
-    title: "Wirtualny garaż",
-    description: "Tutaj zobaczysz swoje samochody w wirtualnym garażu."
-  },
-  wishlist: {
-    title: "Lista życzeń",
-    description: "Tutaj zapiszesz modele, które chcesz zdobyć."
-  },
-  favorites: {
-    title: "Ulubione",
-    description: "Tutaj znajdziesz swoje ulubione modele."
-  },
-  scanner: {
-    title: "Skaner modeli",
-    description: "Tutaj przygotujemy rozpoznawanie samochodów ze zdjęć."
-  },
-  valuation: {
-    title: "Wycena",
-    description: "Tutaj będziemy szacować wartość modeli."
-  },
-  statistics: {
-    title: "Statystyki",
-    description: "Tutaj znajdziesz szczegółowe statystyki kolekcji."
-  },
-  releases: {
-    title: "Nowości i premiery",
-    description: "Tutaj znajdziesz informacje o nowych modelach."
-  },
-  settings: {
-    title: "Ustawienia",
-    description: "Tutaj dostosujesz działanie aplikacji."
-  }
-};
+let currentFilter = "all";
 
-// Bezpieczne odczytywanie danych
-function readStorage(key) {
-  try {
-    const data = JSON.parse(localStorage.getItem(key) || "[]");
-    return Array.isArray(data) ? data : [];
-  } catch {
-    return [];
-  }
+function createElement(tag, text, className = "") {
+  const element = document.createElement(tag);
+  element.textContent = text;
+
+  if (className) element.className = className;
+
+  return element;
 }
 
-// Wczytywanie danych z plików JSON
-async function loadDatabase() {
-  try {
-    const [modelsResponse, collectionsResponse] = await Promise.all([
-      fetch("./data/models.json"),
-      fetch("./data/collections.json")
-    ]);
+function renderHome() {
+  const stats = getStatistics();
 
-    if (modelsResponse.ok) {
-      const data = await modelsResponse.json();
-      models = Array.isArray(data) ? data : data.models || [];
-    }
-
-    if (collectionsResponse.ok) {
-      const data = await collectionsResponse.json();
-      collections = Array.isArray(data)
-        ? data
-        : data.collections || [];
-    }
-  } catch (error) {
-    console.error("Nie udało się wczytać bazy danych:", error);
-  }
-}
-
-// Aktualizacja statystyk
-function updateStats() {
-  document.getElementById("totalCars").textContent = library.length;
-  document.getElementById("totalFavorites").textContent = favorites.length;
-
-  const totalValue = library.reduce((sum, car) => {
-    return sum + (Number(car.purchasePrice) || 0);
-  }, 0);
-
+  document.getElementById("totalCars").textContent = stats.totalCars;
+  document.getElementById("totalFavorites").textContent = stats.favorites;
   document.getElementById("collectionValue").textContent =
-    totalValue.toLocaleString("pl-PL") + " zł";
+    formatCurrency(stats.totalPurchaseValue);
 
-  document.getElementById("totalCollections").textContent =
-    collections.length;
+  pageContent.replaceChildren(
+    createElement("h2", "HOT WHEELS COLLECTOR"),
+    createElement("p", "Wybierz moduł i zarządzaj swoją kolekcją.")
+  );
 }
 
-// Otwieranie modułów
-function openModule(page) {
-  const module = modules[page];
+function renderLibrary() {
+  const cars = getLibrary();
 
-  if (!module) return;
+  pageContent.replaceChildren(
+    createElement("h2", "Moja kolekcja")
+  );
 
-  pageContent.replaceChildren();
+  const addButton = createElement("button", "Dodaj samochód");
+  addButton.addEventListener("click", showAddCarForm);
+  pageContent.append(addButton);
 
-  const heading = document.createElement("h2");
-  heading.textContent = module.title;
-
-  const description = document.createElement("p");
-  description.textContent = module.description;
-
-  pageContent.append(heading, description);
-  pageContent.scrollIntoView({
-    behavior: "smooth",
-    block: "start"
-  });
-}
-
-// Wyszukiwanie modeli w lokalnej bazie
-function searchModels() {
-  const input = document.getElementById("mainSearch");
-  const query = input.value.trim().toLowerCase();
-
-  if (!query) {
-    input.focus();
+  if (!cars.length) {
+    pageContent.append(
+      createElement("p", "Twoja kolekcja jest jeszcze pusta.")
+    );
     return;
   }
 
-  const results = models.filter(model => {
-    const name = String(model.name || model.model || "").toLowerCase();
-    const series = String(model.series || model.collection || "").toLowerCase();
+  cars.forEach(car => {
+    const card = createElement("article", "", "stat-card");
 
-    return name.includes(query) || series.includes(query);
-  });
+    card.append(
+      createElement("h3", car.name),
+      createElement("p", `Rok: ${car.year || "Nieznany"}`),
+      createElement("p", `Seria: ${car.series}`)
+    );
 
-  pageContent.replaceChildren();
+    if (car.image) {
+      const image = document.createElement("img");
+      image.src = car.image;
+      image.alt = car.name;
+      image.style.maxWidth = "150px";
+      card.append(image);
+    }
 
-  const heading = document.createElement("h2");
-  heading.textContent = "Wyniki wyszukiwania";
+    const favoriteButton = createElement(
+      "button",
+      getFavorites().includes(car.id) ? "Usuń z ulubionych" : "Dodaj do ulubionych"
+    );
 
-  const info = document.createElement("p");
-  info.textContent = `Znaleziono: ${results.length}`;
+    favoriteButton.addEventListener("click", () => {
+      toggleFavorite(car.id);
+      renderLibrary();
+    });
 
-  pageContent.append(heading, info);
+    const deleteButton = createElement("button", "Usuń samochód");
 
-  if (results.length === 0) {
-    const empty = document.createElement("p");
-    empty.textContent =
-      "Nie znaleziono modelu w lokalnej bazie. Automatyczne wyszukiwanie internetowe dodamy w kolejnym etapie.";
-    pageContent.append(empty);
-    return;
-  }
+    deleteButton.addEventListener("click", () => {
+      removeCar(car.id);
+      renderLibrary();
+      updateStats();
+    });
 
-  results.forEach(model => {
-    const card = document.createElement("article");
-    card.className = "stat-card";
-
-    const name = document.createElement("h3");
-    name.textContent = model.name || model.model || "Nieznany model";
-
-    const details = document.createElement("p");
-    details.textContent = [
-      model.year || "Rok nieznany",
-      model.series || model.collection || "Seria nieznana"
-    ].join(" • ");
-
-    card.append(name, details);
+    card.append(favoriteButton, deleteButton);
     pageContent.append(card);
   });
 }
 
-// Obsługa menu
+function showAddCarForm() {
+  pageContent.replaceChildren(
+    createElement("h2", "Dodaj samochód")
+  );
+
+  const form = document.createElement("form");
+
+  const fields = [
+    ["name", "Nazwa modelu"],
+    ["year", "Rok produkcji"],
+    ["series", "Seria"],
+    ["purchasePrice", "Cena zakupu"]
+  ];
+
+  const inputs = {};
+
+  fields.forEach(([key, label]) => {
+    const input = document.createElement("input");
+    input.placeholder = label;
+    input.name = key;
+    input.required = key === "name";
+
+    if (key === "year" || key === "purchasePrice") {
+      input.type = "number";
+    }
+
+    inputs[key] = input;
+    form.append(input);
+  });
+
+  const saveButton = createElement("button", "Zapisz samochód");
+  saveButton.type = "submit";
+  form.append(saveButton);
+
+  form.addEventListener("submit", event => {
+    event.preventDefault();
+
+    addCar({
+      name: inputs.name.value,
+      year: inputs.year.value,
+      series: inputs.series.value,
+      purchasePrice: inputs.purchasePrice.value
+    });
+
+    updateStats();
+    renderLibrary();
+  });
+
+  pageContent.append(form);
+}
+
+function renderWishlist() {
+  pageContent.replaceChildren(
+    createElement("h2", "Lista życzeń")
+  );
+
+  getWishlist().forEach(car => {
+    const card = createElement("article", "", "stat-card");
+    card.append(createElement("h3", car.name));
+
+    const removeButton = createElement("button", "Usuń");
+    removeButton.addEventListener("click", () => {
+      removeFromWishlist(car.id);
+      renderWishlist();
+    });
+
+    card.append(removeButton);
+    pageContent.append(card);
+  });
+
+  if (!getWishlist().length) {
+    pageContent.append(createElement("p", "Lista życzeń jest pusta."));
+  }
+}
+
+function renderFavorites() {
+  const favorites = getFavorites();
+  const cars = getLibrary().filter(car => favorites.includes(car.id));
+
+  pageContent.replaceChildren(
+    createElement("h2", "Ulubione")
+  );
+
+  cars.forEach(car => {
+    pageContent.append(createElement("p", car.name));
+  });
+
+  if (!cars.length) {
+    pageContent.append(createElement("p", "Nie masz jeszcze ulubionych."));
+  }
+}
+
+function renderStatistics() {
+  const stats = getStatistics();
+
+  pageContent.replaceChildren(
+    createElement("h2", "Statystyki"),
+    createElement("p", `Samochody: ${stats.totalCars}`),
+    createElement("p", `Ulubione: ${stats.favorites}`),
+    createElement("p", `Lista życzeń: ${stats.wishlist}`),
+    createElement("p", `Wartość zakupów: ${formatCurrency(stats.totalPurchaseValue)}`),
+    createElement("p", `Różne serie: ${stats.differentSeries}`)
+  );
+}
+
+function renderAchievements() {
+  pageContent.replaceChildren(
+    createElement("h2", "Osiągnięcia")
+  );
+
+  getAchievements().forEach(item => {
+    pageContent.append(
+      createElement("p", `${item.unlocked ? "✓" : "○"} ${item.name}`)
+    );
+  });
+}
+
+function renderReleases() {
+  pageContent.replaceChildren(
+    createElement("h2", "Nadchodzące premiery")
+  );
+
+  const releases = getUpcomingReleases();
+
+  if (!releases.length) {
+    pageContent.append(
+      createElement("p", "Brak zapisanych informacji o premierach.")
+    );
+  }
+
+  releases.forEach(item => {
+    pageContent.append(
+      createElement("p", `${item.name} - ${item.releaseDate}`)
+    );
+  });
+}
+
+function renderDuplicates() {
+  pageContent.replaceChildren(
+    createElement("h2", "Powtarzające się modele")
+  );
+
+  const duplicates = findDuplicates();
+
+  duplicates.forEach(group => {
+    pageContent.append(
+      createElement("p", `${group[0].name}: ${group.length} szt.`)
+    );
+  });
+
+  if (!duplicates.length) {
+    pageContent.append(createElement("p", "Nie znaleziono duplikatów."));
+  }
+}
+
+function renderSearch() {
+  const input = document.getElementById("mainSearch");
+  const query = input.value.trim();
+
+  if (!query) return;
+
+  const results = filterCars(getLibrary(), { search: query });
+  const webButton = createElement("button", "Szukaj w internecie");
+
+  webButton.addEventListener("click", () => {
+    window.open(getWebSearchUrl(query), "_blank", "noopener");
+  });
+
+  pageContent.replaceChildren(
+    createElement("h2", "Wyniki wyszukiwania"),
+    createElement("p", `Znaleziono w Twojej kolekcji: ${results.length}`),
+    webButton
+  );
+
+  sortCars(results).forEach(car => {
+    pageContent.append(createElement("p", car.name));
+  });
+}
+
+function updateStats() {
+  const stats = getStatistics();
+
+  document.getElementById("totalCars").textContent = stats.totalCars;
+  document.getElementById("totalFavorites").textContent = stats.favorites;
+  document.getElementById("collectionValue").textContent =
+    formatCurrency(stats.totalPurchaseValue);
+}
+
+function openPage(page) {
+  navigateTo(page);
+
+  const pages = {
+    library: renderLibrary,
+    wishlist: renderWishlist,
+    favorites: renderFavorites,
+    statistics: renderStatistics,
+    achievements: renderAchievements,
+    releases: renderReleases,
+    duplicates: renderDuplicates,
+    garage: renderLibrary,
+    collections: () => showMessage("Katalog kolekcji przygotujemy w kolejnym kroku."),
+    scanner: () => showMessage("Skaner przygotujemy w kolejnym kroku."),
+    valuation: () => showMessage("Wycena będzie korzystać z potwierdzonych danych."),
+    settings: () => showMessage("Ustawienia aplikacji.")
+  };
+
+  (pages[page] || renderHome)();
+}
+
+function showMessage(message) {
+  pageContent.replaceChildren(createElement("h2", message));
+}
+
 document.querySelectorAll(".module-card").forEach(button => {
   button.addEventListener("click", () => {
-    openModule(button.dataset.page);
+    openPage(button.dataset.page);
   });
 });
 
-// Obsługa wyszukiwarki
-document.getElementById("searchButton")
-  .addEventListener("click", searchModels);
+document.getElementById("searchButton").addEventListener("click", renderSearch);
 
-document.getElementById("mainSearch")
-  .addEventListener("keydown", event => {
-    if (event.key === "Enter") {
-      searchModels();
-    }
-  });
+document.getElementById("mainSearch").addEventListener("keydown", event => {
+  if (event.key === "Enter") renderSearch();
+});
 
-// Przycisk profilu
-document.getElementById("profileButton")
-  .addEventListener("click", () => {
-    openModule("settings");
-  });
+document.getElementById("profileButton").addEventListener("click", () => {
+  openPage("settings");
+});
 
-// Uruchomienie aplikacji
-async function startApp() {
-  library = readStorage(STORAGE_KEY);
-  favorites = readStorage(FAVORITES_KEY);
+renderHome();
+updateStats();
 
-  await loadDatabase();
-
-  updateStats();
-
-  console.log("HOT WHEELS COLLECTOR uruchomiony.");
-  console.log("Modele w bazie:", models.length);
-  console.log("Kolekcje w bazie:", collections.length);
-}
-
-startApp();
-
-// Rejestracja Service Workera
-if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./service-worker.js")
-      .catch(error => {
-        console.error("Błąd Service Workera:", error);
-      });
-  });
-    }
-    
+console.log("HOT WHEELS COLLECTOR: moduły połączone.");
+      
