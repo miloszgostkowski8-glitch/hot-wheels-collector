@@ -1,1 +1,167 @@
 
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#160d29">
+  <meta name="description" content="HOT WHEELS COLLECTOR - centrum Twojej kolekcji samochodów Hot Wheels.">
+
+  <title>HOT WHEELS COLLECTOR</title>
+
+  <link rel="manifest" href="./manifest.json">
+  <link rel="stylesheet" href="./css/style.css">
+</head>
+
+<body>
+
+  <div class="app" id="app">
+
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon">HW</div>
+        <div>
+          <h1>HOT WHEELS</h1>
+          <span>COLLECTOR</span>
+        </div>
+      </div>
+
+      <button class="profile-button" id="profileButton">
+        Mój profil
+      </button>
+    </header>
+
+    <div class="welcome">
+      <div>
+        <p class="eyebrow">TWOJA KOLEKCJA. TWOJE ZASADY.</p>
+        <h2>Witaj w swoim garażu!</h2>
+        <p class="welcome-description">
+          Zarządzaj samochodami, odkrywaj kolekcje i sprawdzaj ich wartość.
+        </p>
+      </div>
+    </div>
+
+    <section class="search-section">
+      <h2>Znajdź samochód</h2>
+
+      <div class="search-box">
+        <input
+          type="search"
+          id="mainSearch"
+          placeholder="Wpisz nazwę modelu Hot Wheels..."
+        >
+        <button id="searchButton">Szukaj</button>
+      </div>
+    </section>
+
+    <section class="stats-section">
+      <h2>Twoja kolekcja</h2>
+
+      <div class="stats-grid">
+        <article class="stat-card">
+          <span>Samochody</span>
+          <strong id="totalCars">0</strong>
+        </article>
+
+        <article class="stat-card">
+          <span>Ulubione</span>
+          <strong id="totalFavorites">0</strong>
+        </article>
+
+        <article class="stat-card">
+          <span>Wartość kolekcji</span>
+          <strong id="collectionValue">0 zł</strong>
+        </article>
+
+        <article class="stat-card">
+          <span>Kolekcje</span>
+          <strong id="totalCollections">0</strong>
+        </article>
+      </div>
+    </section>
+
+    <section class="modules-section">
+      <h2>Centrum kolekcjonera</h2>
+
+      <div class="modules-grid">
+
+        <button class="module-card" data-page="library">
+          <span>01</span>
+          <strong>Moja kolekcja</strong>
+          <small>Wszystkie Twoje samochody</small>
+        </button>
+
+        <button class="module-card" data-page="collections">
+          <span>02</span>
+          <strong>Katalog kolekcji</strong>
+          <small>Przeglądaj serie alfabetycznie</small>
+        </button>
+
+        <button class="module-card" data-page="garage">
+          <span>03</span>
+          <strong>Wirtualny garaż</strong>
+          <small>Twoje samochody w jednym miejscu</small>
+        </button>
+
+        <button class="module-card" data-page="wishlist">
+          <span>04</span>
+          <strong>Lista życzeń</strong>
+          <small>Modele, które chcesz zdobyć</small>
+        </button>
+
+        <button class="module-card" data-page="favorites">
+          <span>05</span>
+          <strong>Ulubione</strong>
+          <small>Najważniejsze modele</small>
+        </button>
+
+        <button class="module-card" data-page="scanner">
+          <span>06</span>
+          <strong>Skaner modeli</strong>
+          <small>Rozpoznawanie samochodów</small>
+        </button>
+
+        <button class="module-card" data-page="valuation">
+          <span>07</span>
+          <strong>Wycena</strong>
+          <small>Szacowanie wartości modeli</small>
+        </button>
+
+        <button class="module-card" data-page="statistics">
+          <span>08</span>
+          <strong>Statystyki</strong>
+          <small>Analiza Twojej kolekcji</small>
+        </button>
+
+        <button class="module-card" data-page="releases">
+          <span>09</span>
+          <strong>Nowości</strong>
+          <small>Nadchodzące premiery</small>
+        </button>
+
+        <button class="module-card" data-page="settings">
+          <span>10</span>
+          <strong>Ustawienia</strong>
+          <small>Dostosuj aplikację</small>
+        </button>
+
+      </div>
+    </section>
+
+    <main id="pageContent" class="page-content">
+      <h2>Wybierz moduł</h2>
+      <p>Wybierz jedną z funkcji, aby rozpocząć.</p>
+    </main>
+
+    <footer class="footer">
+      <p>HOT WHEELS COLLECTOR</p>
+      <small>Twoja kolekcja w jednym miejscu.</small>
+    </footer>
+
+  </div>
+
+  <script type="module" src="./js/app.js"></script>
+
+</body>
+</html>
+
