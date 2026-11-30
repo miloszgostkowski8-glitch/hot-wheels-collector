@@ -144,6 +144,62 @@ function showDeleteConfirmation(car) {
   confirmButton.addEventListener("click", () => {
     removeCar(car.id);
     renderLibrary();
+    function renderTrash() {
+  const trash = getDeletedCars();
+
+  pageContent.innerHTML = `
+    <h2>Kosz</h2>
+    <p>Usunięte modele: ${trash.length}</p>
+    <div id="trashList"></div>
+    <button id="emptyTrashButton">Opróżnij cały kosz</button>
+  `;
+
+  const list = document.getElementById("trashList");
+
+  if (trash.length === 0) {
+    list.innerHTML = "<p>Kosz jest pusty.</p>";
+  }
+
+  trash.forEach(car => {
+    const item = document.createElement("div");
+    item.className = "stat-card";
+
+    const name = document.createElement("strong");
+    name.textContent = car.name;
+
+    const details = document.createElement("p");
+    details.textContent = `${car.year || "Brak roku"} | ${car.series}`;
+
+    const restoreButton = document.createElement("button");
+    restoreButton.textContent = "Przywróć";
+    restoreButton.onclick = () => {
+      restoreCar(car.id);
+      renderTrash();
+      updateStats();
+    };
+
+    const deleteButton = document.createElement("button");
+    deleteButton.textContent = "Usuń na zawsze";
+    deleteButton.onclick = () => {
+      if (confirm("Czy na pewno trwale usunąć ten model?")) {
+        permanentlyDeleteCar(car.id);
+        renderTrash();
+        updateStats();
+      }
+    };
+
+    item.append(name, details, restoreButton, deleteButton);
+    list.appendChild(item);
+  });
+
+  document.getElementById("emptyTrashButton").onclick = () => {
+    if (trash.length && confirm("Czy na pewno opróżnić cały kosz?")) {
+      trash.forEach(car => permanentlyDeleteCar(car.id));
+      renderTrash();
+      updateStats();
+    }
+  };
+                    }
     updateStats();
   });
 
