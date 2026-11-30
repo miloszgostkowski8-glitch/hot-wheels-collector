@@ -458,6 +458,7 @@ function updateStats() {
     formatCurrency(stats.totalPurchaseValue);
 }
 
+
 function openPage(page) {
   navigateTo(page);
 
@@ -470,6 +471,7 @@ function openPage(page) {
     releases: renderReleases,
     duplicates: renderDuplicates,
     garage: renderLibrary,
+    trash: renderTrash,
     collections: () => showMessage("Katalog kolekcji przygotujemy w kolejnym kroku."),
     scanner: () => showMessage("Skaner przygotujemy w kolejnym kroku."),
     valuation: () => showMessage("Wycena będzie korzystać z potwierdzonych danych."),
@@ -478,6 +480,7 @@ function openPage(page) {
 
   (pages[page] || renderHome)();
 }
+
 
 function showMessage(message) {
   pageContent.replaceChildren(createElement("h2", message));
