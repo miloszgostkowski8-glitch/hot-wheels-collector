@@ -6,7 +6,8 @@ import {
   removeCar,
   updateCar,
   restoreCar,
-  getDeletedCars
+  getDeletedCars,
+  permanentlyDeleteCar
 } from "./library.js";
 import { getFavorites, toggleFavorite } from "./favorites.js";
 import { getWishlist, addToWishlist, removeFromWishlist } from "./wishlist.js";
