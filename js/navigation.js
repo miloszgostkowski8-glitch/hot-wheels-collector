@@ -9,6 +9,7 @@ const pages = [
   "statistics",
   "releases",
   "settings"
+  "trash"
 ];
 
 let currentPage = "library";
